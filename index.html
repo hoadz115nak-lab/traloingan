@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu Trắc Nghiệm Phần III - Sinh Học</title>
+    <style>
+        :root { --primary: #2563eb; --fill: #ef4444; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; margin: 0; }
+        .container { background: white; padding: 25px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); width: 100%; max-width: 500px; }
+        .header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: 700; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; color: #64748b; }
+        .question-text { font-size: 1.1rem; margin-bottom: 25px; line-height: 1.6; color: #1e293b; min-height: 80px; font-weight: 500; }
+        
+        .grid-wrapper { display: flex; flex-direction: column; align-items: center; background: #fff; padding: 20px; border: 2px solid #334155; width: fit-content; margin: 0 auto; border-radius: 8px; }
+        .display-boxes { display: flex; gap: 10px; margin-bottom: 20px; margin-left: 35px; } /* Căn lề để khớp với 4 cột tròn */
+        .box { width: 32px; height: 32px; border: 1px solid #475569; text-align: center; line-height: 32px; font-weight: bold; font-size: 1.2rem; color: var(--fill); background: #f8fafc; }
+
+        .bubble-table { display: flex; flex-direction: column; gap: 6px; }
+        .row { display: flex; align-items: center; gap: 15px; }
+        .row-label { width: 20px; font-weight: 800; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+        .bubble { width: 26px; height: 26px; border: 1.5px solid #475569; border-radius: 50%; cursor: pointer; transition: 0.15s; }
+        .bubble:hover { background: #f1f5f9; }
+        .bubble.active { background: var(--fill) !important; border-color: var(--fill); box-shadow: inset 0 0 5px rgba(0,0,0,0.2); }
+
+        .controls { margin-top: 25px; display: flex; flex-direction: column; gap: 12px; }
+        button { padding: 14px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 1rem; transition: all 0.2s; }
+        .btn-check { background: #10b981; color: white; box-shadow: 0 4px 0 #059669; }
+        .btn-check:active { transform: translateY(2px); box-shadow: 0 2px 0 #059669; }
+        .btn-next { background: var(--primary); color: white; display: none; box-shadow: 0 4px 0 #1d4ed8; }
+        
+        #result-msg { text-align: center; font-weight: 700; margin-top: 15px; padding: 12px; border-radius: 10px; display: none; border: 1px solid transparent; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <span id="progress">Câu 1 / 30</span>
+        <span id="score-text">Điểm: 0</span>
+    </div>
+
+    <div class="question-text" id="question-box">Đang tải...</div>
+
+    <div class="grid-wrapper">
+        <div class="display-boxes">
+            <div class="box" id="b0"></div>
+            <div class="box" id="b1"></div>
+            <div class="box" id="b2"></div>
+            <div class="box" id="b3"></div>
+        </div>
+        <div class="bubble-table" id="grid-content"></div>
+    </div>
+
+    <div id="result-msg"></div>
+
+    <div class="controls">
+        <button class="btn-check" id="btn-submit" onclick="handleSubmit()">Nộp đáp án</button>
+        <button class="btn-next" id="btn-next" onclick="handleNext()">Tiếp theo →</button>
+    </div>
+</div>
+
+<script>
+    // Dữ liệu chuẩn: Tách biệt rõ ràng Câu hỏi và Đáp án
+    const rawData = [
+        { q: "Một tế bào sinh dưỡng của một loài 2n = 8 tiến hành nguyên phân. Hãy cho biết số lượng nhiễm sắc thể của tế bào khi tế bào ở kì sau?", a: "16" },
+        { q: "Ở một tế bào của ruồi giấm (2n=8), đang tiến hành giảm phân bình thường. Theo lý thuyết, ở kì đầu I có bao nhiêu NST?", a: "8" },
+        { q: "Từ 1 tế bào thực vật, nhờ tính toàn năng, có thể phát triển thành bao nhiêu cơ quan cơ bản trước khi thành cây hoàn chỉnh?", a: "3" },
+        { q: "Sắp xếp trình tự quy trình nhuộm Gram (1. Tím, 2. Đỏ, 3. Cồn, 4. Iodine):", a: "1432" },
+        { q: "Hợp tử, giao tử, TB sinh dục sơ khai, TB sinh dục chín, sinh dưỡng. Có bao nhiêu loại tế bào xảy ra nguyên phân?", a: "3" },
+        { q: "Chiết cành, nhân bản vô tính, nuôi cấy mô, cấy truyền phôi. Nguyên phân là cơ sở của bao nhiêu kĩ thuật?", a: "4" },
+        { q: "3 TB sinh tinh và 5 TB sinh trứng giảm phân. Hiệu suất thụ tinh 100%. Số hợp tử là?", a: "5" },
+        { q: "Trong quá trình giảm phân, NST đã nhân đôi bao nhiêu lần?", a: "1" },
+        { q: "Có 10 tế bào sinh dưỡng nguyên phân liên tiếp 3 lần thì tổng số tế bào con là bao nhiêu?", a: "80" },
+        { q: "Ở một loài động vật, 12 tế bào sinh dục chín tiến hành giảm phân tạo ra bao nhiêu tế bào con?", a: "48" },
+        { q: "Một tế bào ở kì sau của giảm phân II đếm được 22 NST. Bộ NST lưỡng bội (2n) của loài này là:", a: "22" },
+        { q: "Nếu có 24 NST kép ở kì cuối I thì số nhiễm sắc thể lưỡng bội 2n là:", a: "48" },
+        { q: "Nếu có 8 NST đơn ở kì cuối II thì bộ NST trong tế bào ban đầu là:", a: "16" },
+        { q: "Ở kì giữa I, quan sát có 96 chromatid. Kết thúc giảm phân, mỗi tế bào ban đầu có bộ NST là:", a: "48" },
+        { q: "Nếu có 16 NST đơn ở kì sau II thì bộ NST trong tế bào ban đầu là:", a: "16" },
+        { q: "Tế bào 2n=46 nguyên phân tạo tổng số NST đơn là 1472. Tế bào nguyên phân mấy lần?", a: "5" },
+        { q: "Một loài 2n=20. Tế bào sinh dục sơ khai thể 4 kép đang nguyên phân, số NST ở kì đầu là:", a: "24" },
+        { q: "Một tế bào sinh dục sơ khai nguyên phân 4 lần. Các con tạo tinh trùng. Tổng số tinh trùng là:", a: "64" },
+        { q: "Giới cái (2n=24), trao đổi chéo đơn ở 2 cặp NST (4 cặp giống nhau), số loại giao tử tối đa là:", a: "1024" },
+        { q: "Hợp tử lúa (2n=24) nguyên phân 5 đợt. Số NST cấu tạo hoàn toàn từ môi trường ở thế hệ cuối là:", a: "720" },
+        { q: "Có 10 tế bào sinh tinh AaBbddEe giảm phân. Số loại tinh trùng tối đa là:", a: "8" },
+        { q: "Một nhóm tế bào sinh tinh tạo ra 512 tinh trùng. Số tế bào sinh tinh là:", a: "128" },
+        { q: "Một nhóm tế bào sinh trứng tạo ra 512 trứng. Số tế bào sinh trứng là:", a: "512" },
+        { q: "Ở người (2n = 46), số nhiễm sắc thể kép trong 1 tế bào ở kì giữa I là:", a: "46" },
+        { q: "Ở Trâu (2n = 48), số nhiễm sắc thể kép trong 1 tế bào ở kì giữa II là:", a: "24" },
+        { q: "Ở Ruồi giấm (2n = 8), số nhiễm sắc thể đơn trong 1 tế bào ở kì sau II là:", a: "8" },
+        { q: "Ở Gà (2n = 78), số nhiễm sắc thể kép sau kì cuối I là:", a: "39" },
+        { q: "Ở lợn (2n = 38), 5 tế bào sinh tinh giảm phân. Tổng số tế bào ở kì đầu II là:", a: "10" },
+        { q: "Ở lợn (2n = 38), 5 tế bào sinh tinh giảm phân. Tổng số nhiễm sắc thể kép ở kì đầu II là:", a: "190" },
+        { q: "Ở lợn (2n = 38), 5 tế bào sinh tinh giảm phân. Tổng số chromatid ở kì đầu II là:", a: "380" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let selected = [null, null, null, null]; 
+
+    function init() {
+        const grid = document.getElementById('grid-content');
+        const labels = ['-', ',', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+        labels.forEach(val => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'row';
+            rowDiv.innerHTML = `<div class="row-label">${val}</div>`;
+            
+            for (let c = 0; c < 4; c++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.dataset.col = c;
+                bubble.dataset.val = val;
+                bubble.onclick = function() { toggleBubble(this); };
+                rowDiv.appendChild(bubble);
+            }
+            grid.appendChild(rowDiv);
+        });
+        loadQ();
+    }
+
+    function toggleBubble(el) {
+        if (document.getElementById('btn-next').style.display === 'block') return;
+        const c = parseInt(el.dataset.col);
+        const v = el.dataset.val;
+
+        if (el.classList.contains('active')) {
+            el.classList.remove('active');
+            selected[c] = null;
+            document.getElementById(`b${c}`).innerText = '';
+        } else {
+            document.querySelectorAll(`.bubble[data-col="${c}"]`).forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            selected[c] = v;
+            document.getElementById(`b${c}`).innerText = v;
+        }
+    }
+
+    function loadQ() {
+        document.getElementById('progress').innerText = `Câu ${currentIdx + 1} / ${rawData.length}`;
+        // Chỉ hiển thị nội dung câu hỏi (.q), không hiển thị toàn bộ Object
+        document.getElementById('question-box').innerText = rawData[currentIdx].q;
+        
+        document.getElementById('result-msg').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'none';
+        document.getElementById('btn-submit').style.display = 'block';
+        
+        selected = [null, null, null, null];
+        document.querySelectorAll('.box').forEach(b => b.innerText = '');
+        document.querySelectorAll('.bubble').forEach(b => b.classList.remove('active'));
+    }
+
+    function handleSubmit() {
+        // Lấy các giá trị đã tô, bỏ qua các ô trống và ký tự đặc biệt để so sánh số
+        let userAnsStr = selected.filter(x => x !== null && x !== '-' && x !== ',').join('');
+        
+        if (!userAnsStr) { alert("Vui lòng tô đáp án!"); return; }
+        
+        // Logic so sánh: Chuyển cả 2 về dạng số nguyên để chính xác tuyệt đối
+        const userValue = parseInt(userAnsStr);
+        const correctValue = parseInt(rawData[currentIdx].a);
+
+        const msg = document.getElementById('result-msg');
+        msg.style.display = 'block';
+
+        if (userValue === correctValue) {
+            msg.innerText = "CHÍNH XÁC! +10 ĐIỂM";
+            msg.style.background = "#dcfce7";
+            msg.style.color = "#166534";
+            msg.style.borderColor = "#bbf7d0";
+            score += 10;
+            document.getElementById('score-text').innerText = `Điểm: ${score}`;
+        } else {
+            msg.innerText = `SAI RỒI! ĐÁP ÁN ĐÚNG LÀ: ${rawData[currentIdx].a}`;
+            msg.style.background = "#fee2e2";
+            msg.style.color = "#991b1b";
+            msg.style.borderColor = "#fecaca";
+        }
+        
+        document.getElementById('btn-submit').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'block';
+    }
+
+    function handleNext() {
+        currentIdx++;
+        if (currentIdx < rawData.length) {
+            loadQ();
+        } else {
+            alert(`HOÀN THÀNH BÀI TẬP!\nTổng điểm: ${score} / ${rawData.length * 10}`);
+            location.reload();
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>
