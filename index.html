@@ -99,6 +99,7 @@
     let selected = [null, null, null, null]; 
 
     function init() {
+    	shuffleArray(rawData); 
         const grid = document.getElementById('grid-content');
         const labels = ['-', ',', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -119,6 +120,12 @@
         });
         loadQ();
     }
+    function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
 
     function toggleBubble(el) {
         if (document.getElementById('btn-next').style.display === 'block') return;
@@ -152,7 +159,7 @@
     }
 
     function handleSubmit() {
-        // Lấy các giá trị đã tô, bỏ qua các ô trống và ký tự đặc biệt để so sánh số
+       
         let userAnsStr = selected.filter(x => x !== null && x !== '-' && x !== ',').join('');
         
         if (!userAnsStr) { alert("Vui lòng tô đáp án!"); return; }
